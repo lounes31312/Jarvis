@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#061322">
+<meta name="description" content="JARVIS, assistant personnel — prototype mobile">
+<link rel="manifest" href="manifest.json">
+<title>JARVIS — Assistant personnel</title>
+<style>
+:root{color-scheme:dark;--cyan:#6cecff;--blue:#278dff;--muted:#91a9c2}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 28%,#153c5d 0,#091a2b 43%,#030811 100%);color:#eaf7ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(100%,600px);min-height:100vh;margin:auto;padding:20px 18px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:17px}
+header{width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;letter-spacing:2px}
+.brand{color:var(--cyan);font-weight:850;font-size:18px;letter-spacing:4px}
+.status{border:1px solid #1e5874;border-radius:20px;padding:7px 10px;color:#a8eefa}
+h1{font-size:23px;letter-spacing:4px;margin:4px 0 0;font-weight:500;text-align:center}
+.sub{margin:-11px 0 0;color:var(--muted);font-size:12px;text-align:center}
+.orb-wrap{position:relative;width:min(68vw,270px);aspect-ratio:1;display:grid;place-items:center;margin:2px 0}
+.orb{width:70%;aspect-ratio:1;border-radius:50%;border:1px solid #5deaff;box-shadow:0 0 18px #25c9ff66,inset 0 0 28px #278dff55,0 0 65px #167bff44;background:radial-gradient(circle at 50% 45%,#1d5e83 0,#0a2440 42%,#07111f 72%);position:relative;display:grid;place-items:center}
+.orb:before,.orb:after{content:"";position:absolute;border-radius:50%;inset:-14%;border:1px solid #36bce977;transform:rotateX(68deg)}
+.orb:after{inset:-24%;border-color:#278dff66;transform:rotateY(68deg) rotateX(12deg)}
+.core{width:38%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#e5fdff 0,#62e8ff 12%,#168bd4 42%,#09213a 72%);box-shadow:0 0 25px #62e8ff,0 0 70px #278dff;animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.13);filter:brightness(1.3)}}
+.orb.listening .core{animation:pulse .55s infinite}
+.panel{width:100%;border:1px solid #1b4964;background:#071827eF;border-radius:17px;padding:15px;box-shadow:0 12px 35px #0005}
+.panel-title{font-size:10px;letter-spacing:2px;color:var(--cyan);margin-bottom:9px}
+#reply{min-height:48px;line-height:1.5;color:#dceeff;font-size:14px;white-space:pre-wrap}
+.controls{width:100%;display:flex;gap:9px}
+button,input{font:inherit}
+button{border:1px solid #287ba1;background:#0d2b45;color:#eafaff;border-radius:13px;padding:13px 12px}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.55}
+#mic{flex:1;background:linear-gradient(110deg,#12649a,#12365b);border-color:#55dfff;font-weight:750}
+#speak{min-width:105px}
+.inputrow{display:flex;gap:8px;width:100%}
+.inputrow input{flex:1;min-width:0;background:#06111e;color:white;border:1px solid #24445e;border-radius:12px;padding:13px;outline:none}
+.small{color:#809bb4;font-size:11px;text-align:center;line-height:1.5;margin:0}
+footer{color:#64829d;font-size:10px;letter-spacing:1px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">J.A.R.V.I.S.</span><span class="status" id="status">● PRÊT</span></header>
+<h1>ASSISTANT PERSONNEL</h1>
+<p class="sub">Prototype mobile · Interface sécurisée HTTPS requise pour le micro</p>
+<div class="orb-wrap"><div class="orb" id="orb"><div class="core"></div></div></div>
+<section class="panel"><div class="panel-title">CONSOLE JARVIS</div><div id="reply" aria-live="polite">Bonjour. Systèmes initialisés. Je suis prêt à recevoir une commande.</div></section>
+<div class="controls"><button id="mic">🎙 PARLER À JARVIS</button><button id="speak">🔊 ÉCOUTER</button></div>
+<div class="inputrow"><input id="command" placeholder="Écris une commande…" autocomplete="off"><button id="send">ENVOYER</button></div>
+<p class="small">Commandes de test : « Bonjour », « Quelle heure est-il ? », « Aide-moi », « Qui es-tu ? »</p>
+<footer>JARVIS · VERSION 0.2 · PROTOTYPE — ACTIONS LIMITÉES</footer>
+</main>
+<script>
+const reply=document.getElementById('reply'),statusEl=document.getElementById('status'),orb=document.getElementById('orb'),mic=document.getElementById('mic');
+let lastReply="Bonjour. Systèmes initialisés. Je suis prêt à recevoir une commande.";
+function show(t,s="● EN LIGNE"){lastReply=t;reply.textContent=t;statusEl.textContent=s}
+function speak(t=lastReply){
+ if(!window.speechSynthesis){show("La synthèse vocale n'est pas disponible dans ce navigateur.");return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="fr-FR";u.rate=.92;u.pitch=.82;
+ const vs=speechSynthesis.getVoices();const v=vs.find(x=>x.lang.toLowerCase().startsWith("fr")&&/male|homme|thomas|henri|paul/i.test(x.name))||vs.find(x=>x.lang.toLowerCase().startsWith("fr"));
+ if(v)u.voice=v;speechSynthesis.speak(u)
+}
+function command(raw){
+ const q=raw.trim().toLowerCase();if(!q)return;
+ let a;
+ if(/bonjour|salut|bonsoir/.test(q))a="Bonjour, Monsieur. Je suis à votre disposition. Que puis-je faire pour vous ?";
+ else if(/qui es-tu|ton nom|présente/.test(q))a="Je suis JARVIS, votre assistant personnel. Mon interface est prête. Mon intelligence artificielle sera connectée dans une prochaine étape.";
+ else if(/heure/.test(q))a="Il est actuellement "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+".";
+ else if(/date|jour/.test(q))a="Nous sommes le "+new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+".";
+ else if(/aide|commande/.test(q))a="Essayez : bonjour, qui es-tu, quelle heure est-il, quelle est la date, ou aide. Les fonctions avancées seront ajoutées ensuite.";
+ else if(/merci/.test(q))a="Je vous en prie, Monsieur.";
+ else a="Commande reçue. Mon intelligence artificielle n'est pas encore connectée. Nous l'ajouterons à la prochaine étape.";
+ show(a)
+}
+document.getElementById("send").onclick=()=>{const el=document.getElementById("command");command(el.value);el.value=""};
+document.getElementById("command").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("send").click()});
+document.getElementById("speak").onclick=()=>speak();
+mic.onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!window.isSecureContext){show("Le microphone nécessite une adresse HTTPS. Ouvrez JARVIS depuis son site sécurisé, pas depuis content:// ou un fichier local.","● HTTPS REQUIS");return}
+ if(!SR){show("Ce navigateur ne propose pas la reconnaissance vocale intégrée. Essayez la dernière version de Chrome.","● MICRO INDISPONIBLE");return}
+ const rec=new SR();rec.lang="fr-FR";rec.interimResults=false;rec.maxAlternatives=1;
+ statusEl.textContent="● ÉCOUTE";orb.classList.add("listening");mic.disabled=true;
+ rec.onresult=e=>{const words=e.results[0][0].transcript;document.getElementById("command").value=words;command(words);speak()};
+ rec.onerror=e=>{const msg=e.error==="not-allowed"?"Accès au microphone refusé. Autorisez le micro pour ce site dans les paramètres de Chrome.":"Erreur de reconnaissance vocale : "+e.error+". Vérifiez le réseau et les autorisations.";show(msg,"● ERREUR MICRO")};
+ rec.onend=()=>{orb.classList.remove("listening");mic.disabled=false;if(statusEl.textContent==="● ÉCOUTE")statusEl.textContent="● PRÊT"};
+ try{rec.start()}catch(e){show("Impossible de démarrer le microphone. Réessayez.");orb.classList.remove("listening");mic.disabled=false}
+};
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+if("speechSynthesis" in window)speechSynthesis.getVoices();
+</script>
+</body></html>
